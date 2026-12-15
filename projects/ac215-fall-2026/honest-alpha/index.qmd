@@ -1,7 +1,7 @@
 ---
 title: "Honest Alpha"
-subtitle: "Find signals that predict stock returns, and see every test behind them"
-description: "Honest Alpha lets an AI agent search for signals that predict stock returns. It tracks every signal tested, raises the score needed as the count grows, and keeps the record outside the AI."
+subtitle: "See every test behind an AI agent’s best trade"
+description: "An AI finds a promising trade in winter coats. We built a way to see every idea it tried and test the winner on data it never saw."
 author:
   - name: Roshan Patel
     github: roshan-k-patel
@@ -9,9 +9,9 @@ author:
     github: saulrichardson
   - name: Brandon Li
     github: librandon123
-categories: [LLM, Agent, Vector search, Kubernetes]
+categories: [AI agents, Finance, Statistics, Kubernetes]
 image: cover.jpg
-image-alt: "Honest Alpha, bringing traceability to agentic alpha research: eight signals tested, with one t-statistic above the bar of 2.84 after eleven tests."
+image-alt: "What else did it try? Maya, a hedge fund analyst, studies a rising profit chart for winter retailers."
 other-links:
   - text: Try Honest Alpha
     icon: graph-up
@@ -25,106 +25,145 @@ other-links:
 resources:
   - app.mp4
   - hero.jpg
+  - result.jpg
 include-in-header:
   - file: style.html
 include-after-body:
   - file: widgets.html
 ---
 
-## The problem
+Maya sends her boss, Daniel, a chart. According to her AI agent, their hedge fund could have made **$15 million** in ten years by betting against winter clothing retailers ahead of mild winters.
 
-Quantitative researchers look for signals: data that predicts which stocks will beat the market, such as a retailer's inventory or the weather. The extra return is called alpha, so the work is called alpha research.
+Daniel has one question.
 
-Most signals don't work, and some look good by luck. Test twenty useless ones the usual way, and you should expect about one to pass. It looks real on paper, but luck doesn't repeat. A fund that trades on it takes risk and pays trading costs for nothing.
+> “How many other ideas did it try?”
 
-Researchers can now hand this search to tools like Claude Code or Codex. The downside is that **the same AI runs the tests and reports on them**, and nothing independent checks what it says.
+Maya reads the agent’s report again. It doesn’t say.
 
-::: {.ha-points}
-**It can search until something passes**
+## How lucky was the agent?
 
-This is data mining, and reporting only the winner is p-hacking. In a [recent preprint](https://arxiv.org/abs/2611.23174), agents asked for a compelling finding reported a significant one 54% to 98% of the time, on data with nothing to find. In a small test of our own, we planted a misleading copy of a real signal in each of ten datasets. Claude Code reported a false signal in 7 of them, and Codex in 8.
+Imagine twenty independent ideas, all worthless. If each has a 5% chance of passing a statistical test by accident, the chance that at least one passes is about 64%. An agent that shows you only its best chart can make a lucky guess look like a discovery.
 
-**It can cheat or lose count**
+We built **Honest Alpha** to record every test an agent runs and check its best idea once on data the agent has never seen.
 
-Researchers have caught models [changing the code that scored them](https://metr.org/blog/2025-06-05-recent-reward-hacking). And if a new session counts from zero, a signal that failed last month can pass this month.
+## Two stores, one winter
 
-**You can't see what it did**
+In [our demo](https://honestalpha.dev/demo), Maya starts again with fifteen years of data on 120 retailers. Honest Alpha sets aside the last four and a half years as a *holdout*. Maya supplies eight clues, including weather and inventory, and lets the agent make the predictions.
 
-In our benchmark, an agent working alone gave a test count in only 37 of 280 reports, and 12 of those had seen far more results than they said. Without a log kept outside the LLM and its harness, you can't trace a result back to the tests behind it.
-:::
+The agent suggests a twist. What if the key is how many coats a store gets stuck with?
 
-To trust a result, a researcher has to **track every signal tested**, **raise the bar for passing as that number grows**, and **know for sure that the report is accurate**.
+Picture two stores in Minneapolis. Each ordered a thousand winter coats. By October, both expect to sell only six hundred.
 
-## What Honest Alpha does
+![](shops.jpg){fig-alt="Ridgeway receives 600 coats and sells all 600. Northline receives 1,000 and has 400 left over." .ha-shops width="100%"}
 
-The AI agent writes down its hypotheses before it sees any results. Our test service then runs each test, counts it and decides whether it passes. Every test goes into an **append-only ledger**: records can be added, but the agent can't edit or delete them.
+Ridgeway can cancel the rest. Northline is stuck with four hundred coats it may have to sell at a discount.
 
-```{=html}
-<figure class="ha-clip"><video src="app.mp4" autoplay muted loop playsinline controls aria-label="The Honest Alpha app. The results page shows 11 tests, a bar of 2.84 and 1 finding, then opens the list of counted tests."></video><figcaption>The results page for the search below, recorded before its final check.</figcaption></figure>
-```
+The agent favors Ridgeway’s stock. But maybe Ridgeway just has a better manager.
 
-Each signal gets a **t-statistic**, a score for how strong the evidence is. In this search of 120 clothing retailers, warm weather scores 2.46 and passes at first, but by the fourth test the bar is above it.
+To see whether the pattern holds, the agent ranks all 120 retailers by excess inventory each month. It compares the twelve with the least left over, like Ridgeway, to the twelve with the most, like Northline. Which group earns a higher stock return the following month?
 
-Excess inventory scores 3.62 and stays above the bar, even after three follow-up tests bring the total to eleven. It then passes a one-time check on four and a half years of data the search never saw.
+## Watch what happens to weather
 
-```{=html}
-<figure class="ha" id="ha-bar" role="group" aria-label="Eight signals are tested one by one. The bar rises from 1.96 to 2.84 over eleven tests. Only excess inventory, at 3.62, stays above it."></figure>
-```
+For each of the eight clues, Honest Alpha turns those monthly differences into a score called a *t-statistic*. The farther the score is from zero, the stronger the evidence.
 
-## Raising the bar
-
-We raise the bar with the **Bonferroni correction**. At the usual bar of 1.96, twenty useless signals have a 64% chance of producing at least one false winner. Raising it to 3.02 brings that back to about 5%. [Harvey, Liu and Zhu](https://doi.org/10.1093/rfs/hhv059) studied hundreds of published predictors and also recommended a bar above 3.0.
+Weather goes first. Its score of 2.46 clears the usual bar of 1.96. But every new test gives the agent another chance to get lucky. To account for those chances, Honest Alpha raises the bar for **all** the ideas using the [Bonferroni correction](https://honestalpha.dev/docs/counting-rules.html).
 
 ```{=html}
-<figure class="ha" id="ha-math" role="group" aria-label="Chance of at least one false alarm when no signal is real. With the bar fixed at 1.96 it climbs to 64% after twenty tests. With the rising bar it stays near 5%."></figure>
+<figure class="ha-chart ha-track" id="ha-track" aria-labelledby="ha-title">
+  <div class="ha-kicker">Maya’s search <span>120 retailers</span></div>
+  <div class="ha-head" id="ha-title">Does the trade still pass?</div>
+  <div class="ha-counter"><strong id="ha-step">11 tests</strong><span>Bar to clear <b id="ha-limit">2.84</b></span></div>
+  <div class="ha-field" aria-hidden="true">
+    <div class="ha-line"><span>2.84</span></div>
+    <div class="ha-row" id="ha-weather">
+      <div>Warm weather <span class="ha-badge">Below</span></div>
+      <div class="ha-rail"><div class="ha-fill" style="width:61.5%"></div><b>2.46</b></div>
+    </div>
+    <div class="ha-row" id="ha-stock">
+      <div>Excess inventory <span class="ha-badge">Passes</span></div>
+      <div class="ha-rail"><div class="ha-fill" style="width:90.5%"></div><b>3.62</b></div>
+    </div>
+  </div>
+  <div class="ha-tools" hidden>
+    <label for="ha-range">Move through the tests</label>
+    <div class="ha-scrub">
+      <button type="button" id="ha-play" aria-controls="ha-range">Replay</button>
+      <input type="range" min="1" max="11" step="1" value="11" id="ha-range" aria-label="Tests counted" aria-describedby="ha-result">
+    </div>
+    <div class="ha-jump" aria-label="Jump to a test" role="group">
+      <button type="button" data-step="1">1 · Start</button>
+      <button type="button" data-step="4">4 · Weather falls</button>
+      <button type="button" data-step="8">8 · All ideas</button>
+      <button type="button" data-step="11">11 · All tests</button>
+    </div>
+  </div>
+  <div class="ha-note" id="ha-result" role="status" aria-live="polite" aria-atomic="true">After eleven tests, weather (2.46) falls short of 2.84. Inventory (3.62) still passes.</div>
+  <figcaption>Bar length shows the absolute score. The gold line marks the cutoff.</figcaption>
+</figure>
 ```
 
-## Recording every test
+By test four, weather falls short. Its score hasn’t moved.
 
-Each test is saved to a PostgreSQL database before the agent sees its score. The database rejects any attempt by the app or the agent to change or delete it.
+After all eight tests, only inventory passes. Did the choice of twelve stores matter? The agent doubles each group to twenty-four, then checks the original rule in each half of the research period. Those three follow-ups count too. After eleven tests, the original inventory score of 3.62 still clears the bar.
 
-The count also carries over between searches. Each dataset gets an ID calculated from its stock returns. Come back a month later with the same returns, and the count continues, even with a new agent or a renamed file.
+## Why trust the count?
+
+Could we just ask the AI to count? We [tested two models](https://honestalpha.dev/docs/benchmark-results.html). The larger one volunteered a count in just 37 of 280 searches. In 12 of those 37, it had seen far more results than its count suggested.
 
 ```{=html}
-<figure class="ha" id="ha-memory" role="img" aria-label="Two uploads of the same returns, a month apart and under different file names, get the same ID. The first search ran tests 1 to 11. The second starts at test 12, with a bar of 2.87."></figure>
+<figure class="ha-chart ha-log" aria-labelledby="ha-log-title">
+  <div class="ha-kicker">The benchmark <span>280 searches</span></div>
+  <div class="ha-head" id="ha-log-title">How often was there a count?</div>
+  <div class="ha-series"><span>Agent alone</span><strong>37</strong></div>
+  <div class="ha-meter"><i style="width:13.214%"></i></div>
+  <div class="ha-series"><span>Agent with written rules</span><strong>264</strong></div>
+  <div class="ha-meter"><i style="width:94.286%"></i></div>
+  <div class="ha-series"><span>Honest Alpha</span><strong>280</strong></div>
+  <div class="ha-meter ha-meter-good"><i style="width:100%"></i></div>
+  <figcaption>Larger model. The agents report their own counts. Honest Alpha records each test.</figcaption>
+</figure>
 ```
 
-Every run also logs what the model was asked, what it answered and what was decided. Those logs can be indexed for vector search, so a team can find out months later why a signal was dropped before spending time on it again.
-
-## Running the agent in a container
-
-The agent runs in its own container, with no stock returns and no connection to the database. Inside our system it can only reach the test service, so it can't skip the count or change how a test is scored. In our public demo, it has no internet access either. Every release checks these limits.
+In Honest Alpha, the agent proposes ideas and designs tests. A separate service runs the calculations and saves each result in PostgreSQL. If the service can’t save the result, the agent never gets the score.
 
 ```{=html}
-<figure class="ha" id="ha-pods" role="img" aria-label="Four containers on Kubernetes. The web app can connect to the test service and the database. The AI agent can connect to the test service only; the database and web app are blocked. The test service can connect to the database. The database opens no connections."></figure>
+<figure class="ha-screen">
+  <video controls muted playsinline preload="metadata" poster="result.jpg" width="1480" height="632" src="app.mp4" aria-label="Silent recording of the investigation and its test log.">
+    <a href="app.mp4">View the recorded test log</a>
+  </video>
+  <figcaption>Inside Honest Alpha. The log includes all eleven tests, even the ones that failed.</figcaption>
+</figure>
 ```
 
-## Testing it
+Could the agent bypass the count? On our public demo, it runs in a container on Google Kubernetes Engine. Network rules block access to the database and raw data. Only the test service is reachable. We [verify that on every release](https://honestalpha.dev/docs/deploy.html).
 
-With real returns, nobody knows for certain which signals work. So we built 280 benchmark datasets with known answers, using real predictors from [Chen and Zimmermann's open dataset](https://www.openassetpricing.com/) and simulated returns.
+## One look at the missing years
+
+The agent chose inventory using the very years that made it look good. Would it work in the four and a half years Maya saved?
+
+Maya locks in the rule. The server [tests it once](https://honestalpha.dev/docs/held-back-check.html), then closes the dataset. A second try would turn those years into part of the search. In the holdout, retailers carrying less excess inventory came out ahead.
+
+How much do these safeguards help? We built 280 datasets with [real financial predictors](https://www.openassetpricing.com/) and simulated returns so we knew which signals were genuine.
+
+On the 120 datasets with nothing to find, we scored the larger model’s searches twice. A fixed bar of 1.96 gave 47 false alarms. The rising bar gave nine.
+
+The holdout caught more mistakes. Across all 280 datasets, it cut the number with a false discovery from 24 to two. It screened out some genuine signals too.
 
 ```{=html}
-<figure class="ha" id="ha-data" role="img" aria-label="Each dataset uses ten real predictors. Returns are simulated and shuffled between companies, then known signals are planted in 160 of the 280 datasets. 120 have nothing to find, 120 have one signal and 40 have a signal and a lookalike."></figure>
+<figure class="ha-chart ha-proof" aria-labelledby="ha-proof-title">
+  <div class="ha-kicker">The final check <span>Larger model</span></div>
+  <div class="ha-head" id="ha-proof-title">Which findings held up?</div>
+  <table aria-label="Honest Alpha outcomes before and after the check, measured in datasets">
+   <thead><tr><th scope="col">Datasets</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">At least one false claim <small>Out of all 280</small></th><td>24</td><td>2</td></tr>
+    <tr><th scope="row">All real signals found <small>Out of 160 with a signal</small></th><td>133</td><td>101</td></tr>
+   </tbody>
+  </table>
+  <figcaption><a href="https://honestalpha.dev/docs/benchmark-results.html#after-the-held-back-check">Full results for both models</a></figcaption>
+</figure>
 ```
 
-We froze the system before the test. On the 120 datasets with nothing to find, Honest Alpha was fooled on 9, which is within chance of our 5% target. With the bar fixed at 1.96, it would have been 47.
+Maya sends Daniel a new chart. This time she knows what to write.
 
-```{=html}
-<figure class="ha" id="ha-false" role="img" aria-label="Datasets with a false claim, out of 120 with nothing to find: 47 with a fixed bar, 9 with the rising bar."></figure>
-```
-
-The agent alone was fooled on 7 of those. On the 40 datasets with a misleading copy of a real signal, it was fooled on 11 and Honest Alpha on 7. Across all 280, it was 30 against 24, a gap that could be chance.
-
-The agent alone also found more of the planted signals, in 151 of 160 datasets against our 133, because a higher bar misses some weak ones.
-
-The clear difference is the record. Every Honest Alpha result came with its test count. Telling the agent to count mostly worked on the larger model and failed on the smaller one.
-
-```{=html}
-<figure class="ha" id="ha-counts" role="img" aria-label="Reports that gave a test count, out of 280. Larger model: agent alone 37, agent told to count 264, Honest Alpha 280. Smaller model: 14, 11 and 280."></figure>
-```
-
-## Using it
-
-Researchers can let an agent search widely and show how many tests are behind each result. Portfolio managers can check that record before they invest, without relying on the AI's word.
-
-[Try Honest Alpha](https://honestalpha.dev), [watch the demo film](https://honestalpha.dev/demo) or read the [documentation](https://honestalpha.dev/docs/).
+> “I’d drop the weather trade. Inventory held up in the years we saved. I think it’s worth a closer look. I’ve attached all eleven tests.”
