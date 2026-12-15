@@ -50,7 +50,7 @@ We built **Honest Alpha** to record every test an agent runs and check its best 
 
 In [our demo](https://honestalpha.dev/demo), Maya starts again with fifteen years of data on 120 retailers. Honest Alpha sets aside the last four and a half years as a *holdout*. Maya supplies eight clues, including weather and inventory, and lets the agent make the predictions.
 
-The agent suggests a twist. What if the key is how many coats a store gets stuck with?
+The agent suggests looking at how many coats a store gets stuck with.
 
 Picture two stores in Minneapolis. Each ordered a thousand winter coats. By October, both expect to sell only six hundred.
 
@@ -64,7 +64,7 @@ To see whether the pattern holds, the agent ranks all 120 retailers by excess in
 
 ## Watch what happens to weather
 
-For each of the eight clues, Honest Alpha turns those monthly differences into a score called a *t-statistic*. The farther the score is from zero, the stronger the evidence.
+For each clue, Honest Alpha turns the monthly differences into a score called a *t-statistic*. The farther from zero, the stronger the evidence.
 
 Weather goes first. Its score of 2.46 clears the usual bar of 1.96. But every new test gives the agent another chance to get lucky. To account for those chances, Honest Alpha raises the bar for **all** the ideas using the [Bonferroni correction](https://honestalpha.dev/docs/counting-rules.html).
 
@@ -124,7 +124,7 @@ Could we just ask the AI to count? We [tested two models](https://honestalpha.de
 </figure>
 ```
 
-In Honest Alpha, the agent proposes ideas and designs tests. A separate service runs the calculations and saves each result in PostgreSQL. If the service can’t save the result, the agent never gets the score.
+In Honest Alpha, the agent commits to its predictions and tests before seeing a single score. A separate service runs each test and records it in PostgreSQL. The app can add entries but can’t change or delete them. If the record fails to save, the agent never gets the score.
 
 ```{=html}
 <figure class="ha-screen">
@@ -135,7 +135,7 @@ In Honest Alpha, the agent proposes ideas and designs tests. A separate service 
 </figure>
 ```
 
-Could the agent bypass the count? On our public demo, it runs in a container on Google Kubernetes Engine. Network rules block access to the database and raw data. Only the test service is reachable. We [verify that on every release](https://honestalpha.dev/docs/deploy.html).
+Could the agent bypass the count? On our public demo, the agent runs in a container on Google Kubernetes Engine. It has no raw data. Network rules let it reach only the test service. We [check that on every release](https://honestalpha.dev/docs/deploy.html).
 
 ## One look at the missing years
 
@@ -145,7 +145,7 @@ Maya locks in the rule. The server [tests it once](https://honestalpha.dev/docs/
 
 How much do these safeguards help? We built 280 datasets with [real financial predictors](https://www.openassetpricing.com/) and simulated returns so we knew which signals were genuine.
 
-On the 120 datasets with nothing to find, we scored the larger model’s searches twice. A fixed bar of 1.96 gave 47 false alarms. The rising bar gave nine.
+On 120 datasets with nothing to find, we [scored the same searches twice](https://honestalpha.dev/docs/benchmark-results.html#what-the-rising-bar-does) for the larger model. A fixed bar of 1.96 gave 47 false alarms. The rising bar gave nine.
 
 The holdout caught more mistakes. Across all 280 datasets, it cut the number with a false discovery from 24 to two. It screened out some genuine signals too.
 
